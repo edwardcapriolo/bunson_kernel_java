@@ -15,11 +15,29 @@
  */
 apply plugin: 'application'
 
-mainClassName = 'com.twosigma.beakerx.javash.kernel.Java'
+application {
+    mainClass = 'io.teknek.bunson.java.kernel.Java'
+}
 
 configurations {
   runtimetools
   antlr
+}
+
+def magicFixtureSource = file('src/test/fixtures')
+def magicFixtureClasses = layout.buildDirectory.dir('magic-fixture-classes')
+
+tasks.register('compileMagicFixture', JavaCompile) {
+  source = fileTree(magicFixtureSource)
+  classpath = configurations.testCompileClasspath
+  destinationDirectory = magicFixtureClasses
+  options.release = 17
+}
+
+tasks.register('buildMagicFixture', Jar) {
+  dependsOn tasks.named('compileMagicFixture')
+  archiveFile.set(layout.projectDirectory.file('src/test/resources/loadMagicJarDemo.jar'))
+  from magicFixtureClasses
 }
 
 compileJava {
@@ -31,25 +49,50 @@ repositories {
 }
 
 dependencies {
-  compile group: "com.twosigma", name: "beakerx-kernel-base", version: "$beakerxVersion"
+  implementation "io.teknek.bunson:bunson-kernel-base:$bunsonVersion"
 
-  runtimetools group: "com.twosigma", name: "beakerx-runtimetools", version: "$beakerxVersion"
+  runtimetools "io.teknek.bunson:bunson-runtimetools:$bunsonVersion"
 
-  testCompile group: "com.twosigma", name: "beakerx-kernel-base-test", version: "$beakerxVersion"
+  testImplementation "io.teknek.bunson:bunson-kernel-base-test:$bunsonVersion"
+  testImplementation platform('org.junit:junit-bom:6.1.3')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+  testImplementation 'net.serenity-bdd:serenity-junit5:5.4.2'
+  testImplementation 'org.seleniumhq.selenium:selenium-chrome-driver:4.38.0'
+}
+
+test.dependsOn tasks.named('buildMagicFixture')
+processTestResources.dependsOn tasks.named('buildMagicFixture')
+
+test {
+  useJUnitPlatform {
+    excludeTags 'e2e'
+  }
+}
+
+tasks.register('serenityTest', Test) {
+  description = 'Runs the headless Jupyter/Java browser acceptance test.'
+  group = 'verification'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform {
+    includeTags 'e2e'
+  }
+  shouldRunAfter test
 }
 
 jar {
   manifest {
-    attributes "Main-Class": "$mainClassName"
+    attributes "Main-Class": application.mainClass.get()
   }
 }
 
 publishing {
   publications {
     maven(MavenPublication) {
-      groupId 'com.twosigma'
-      artifactId 'beakerx-kernel-java'
-      version "$beakerxVersion"
+      groupId 'io.teknek.bunson'
+      artifactId 'bunson-kernel-java'
+      version "$bunsonVersion"
 
       from components.java
     }
@@ -59,15 +102,15 @@ publishing {
 distZip.dependsOn installDist
 
 task copyDependencies(type: Copy) {
-  from configurations.runtime
+  from configurations.runtimeClasspath
   from jar
-  into new File('../java-dist/beakerx_java/kernel/', 'lib')
+  into new File('../java-dist/bunson_java/kernel/', 'lib')
 }
 jar.finalizedBy copyDependencies
 
 task copyStaticContent(type: Copy) {
   from '.'
-  into new File('../java-dist/beakerx_java/kernel/', '')
+  into new File('../java-dist/bunson_java/kernel/', '')
   include '*.png'
   include 'kernel.json'
 }
@@ -76,7 +119,7 @@ jar.finalizedBy copyStaticContent
 task copyRuntimetools(type: Copy) {
   from configurations.runtimetools
   from jar
-  into new File('../java-dist/beakerx_java/kernel/', 'ext')
-  include 'beakerx-runtimetools*.jar'
+  into new File('../java-dist/bunson_java/kernel/', 'ext')
+  include 'bunson-runtimetools*.jar'
 }
 jar.finalizedBy copyRuntimetools

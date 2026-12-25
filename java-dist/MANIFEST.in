@@ -1,4 +1,3 @@
-recursive-include beakerx_java/kernel *
+recursive-include bunson_java/kernel *
 
 include setupbase.py
-

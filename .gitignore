@@ -6,11 +6,13 @@
 .gradle/
 /build/
 */build/
+*/target/
 
 # Python
 *.py[cod]
 __pycache__/
 *.egg-info/
+.venv/
 
 java-dist/dist
-java-dist/beakerx_java/kernel/*
+java-dist/bunson_java/kernel/*

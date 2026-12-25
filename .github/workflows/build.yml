@@ -1,0 +1,45 @@
+name: Build Java kernel
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Build Bunson base
+        uses: actions/checkout@v4
+        with:
+          repository: edwardcapriolo/bunson_kernel_base
+          path: bunson_kernel_base
+
+      - name: Install Bunson base
+        working-directory: bunson_kernel_base
+        run: ./gradlew clean install -x test --no-daemon
+
+      - name: Build Java kernel
+        run: ./gradlew clean build -Dgpg.skip=true --no-daemon
+
+      - name: Build pip distribution
+        working-directory: java-dist
+        run: python -m pip install --upgrade pip setuptools wheel && python setup.py bdist_wheel
+
+      - name: Install Jupyter Java kernel
+        run: |
+          python -m pip install jupyterlab
+          python -m pip install --no-deps --no-build-isolation ./java-dist
+          bunson_kernel_java install
+
+      - name: Run Java Serenity browser test
+        run: ./gradlew :java:serenityTest -Dgpg.skip=true --no-daemon

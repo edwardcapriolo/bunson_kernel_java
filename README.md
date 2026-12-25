@@ -16,16 +16,15 @@
 
 <img width="900" alt="banner" src="https://user-images.githubusercontent.com/963093/34594978-31d70312-f1a2-11e7-861c-705a9e932c3c.png">
 
-# BeakerX: Beaker extensions for Jupyter - Java kernel
+# Bunson: JVM kernel for Jupyter - Java
 
-BeakerX is a collection of JVM kernels and interactive widgets for
+Bunson is a collection of JVM kernels and interactive widgets for
 plotting, tables, autotranslation, and other extensions to Jupyter
 Notebook.
 
-This repository contains BeakerX kernel for Java.
+This repository contains the Bunson kernel for Java.
 
-Please check the main repositoy for further informations:
-[beakerx](https://github.com/twosigma/beakerx)
+See the [Bunson project page](https://openj.ai/bunson.html) for more information.
 
 
 ### Build and Install (linux and mac)
@@ -34,13 +33,29 @@ Please check the main repositoy for further informations:
 ./gradlew build
 ```
 
-### Kernel Install in Conda (linux and mac)
+### Browser Acceptance Test
+
+Install the kernel into a Python environment, then run the headless Chromium
+test:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools
+python -m pip install jupyterlab jupyter-console
+python -m pip install --no-deps --no-build-isolation -e java-dist
+bunson_kernel_java install
+DISPLAY=:99 ./gradlew :java:serenityTest
+```
+
+The test starts JupyterLab, opens a Java notebook, enters `6 * 7`, executes the
+cell, and checks that the visible result is `42`.
+
+### Kernel Install (linux and mac)
 
 ```
 cd ./java-dist
-conda env create -n beakerx -f configuration.yml
-conda activate beakerx # For conda versions prior to 4.6, run: source activate beakerx
-(pip install -r requirements.txt --verbose)
-beakerx_kernel_java install
+pip install -e .
+bunson_kernel_java install
 cd ..
 ```
